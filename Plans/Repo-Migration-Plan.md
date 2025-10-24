@@ -113,7 +113,7 @@ Define and control the transition from the Red Witch wiki-based QMS prototype to
 
 * **Appendix:**
 
-  * [Appendix A – Repository Migration Execution](#appendix-a--repository-migration-execution) – Defines the controlled step-by-step execution process referenced by this plan.
+  * [Appendix A – Repository Migration Execution](https://github.com/mlehotay/redwitch/wiki/Repo-Migration-Plan#appendix-a---repository-migration-execution) – Defines the controlled step-by-step execution process referenced by this plan.
 
 ---
 
@@ -126,24 +126,29 @@ Define and control the transition from the Red Witch wiki-based QMS prototype to
 
 ---
 
-# **Appendix A - Repository Migration Execution**
+# **Appendix A – Repository Transition Execution (Final Controlled Version)**
 
-**Linked Plan:** Repo-Migration-Plan
-**Purpose:** Define controlled steps for migrating `redwitch.wiki` to `fley-qms` while preserving full commit history, setting up an empty controlled `main` branch, and enforcing branch protection and approvals via GitHub web interface.
+**Linked Plan:** Repo-Migration-Plan  
+**Purpose:** Define the controlled, auditable process for migrating the Red Witch QMS wiki to `fley-qms` while preserving full commit history and establishing a controlled, protected baseline branch (`main`) governed by `@mlehotay`.  
 
 ---
 
 ## **A1. Pre-Execution Checklist**
 
-1. Plan approved by Quality Manager and Top Management.
-2. Confirm access to `redwitch.wiki` and `fley-qms` repositories.
-3. Prepare `CODEOWNERS` file for `main` branch, specifying `@mlehotay` as reviewer.
+1. Migration plan approved by Quality Manager and Top Management.
+2. Confirm access to both repositories:
+
+   * Source: `redwitch.wiki`
+   * Target: `fley-qms`
+3. Verify local Git access and GitHub credentials for `mlehotay`.
+4. Ensure all Red Witch wiki content is finalized before migration.
+5. Communicate go-live readiness to all approvers.
 
 ---
 
-## **A2. Migration Preparation (Preserve History and Rename Branch)**
+## **A2. Migration Preparation (Preserve Full History)**
 
-### **Step 1: Clone the source wiki repository**
+### **Step 1: Clone the Red Witch wiki repository**
 
 ```bash
 git clone https://github.com/mlehotay/redwitch.wiki.git
@@ -152,13 +157,13 @@ cd redwitch.wiki
 
 ---
 
-### **Step 2: Rename `master` branch to `qms-setup`**
+### **Step 2: Rename the wiki branch**
+
+Rename the default `master` branch to `qms-setup` (the staging branch for migration).
 
 ```bash
 git branch -m master qms-setup
 ```
-
-* This branch will serve as the historical import branch in the new repository.
 
 ---
 
@@ -170,146 +175,159 @@ git remote add fley git@github.com:mlehotay/fley-qms.git
 
 ---
 
-### **Step 4: Push `qms-setup` to target repository**
+### **Step 4: Push history-preserved branch**
 
 ```bash
 git push -u fley qms-setup
 ```
 
-* Commit history is preserved.
-* `qms-setup` will be read-only after go-live.
+✅ This pushes all files and history from the wiki into the new repository as `qms-setup`.
 
 ---
 
-## **A3. Initialize Empty Controlled `main` Branch**
+## **A3. Initialize Controlled `main` Branch**
 
-```bash
-git checkout --orphan main
-git reset --hard
-git push origin main
-```
+1. Create a new orphan branch named `main`:
 
-* `main` is empty and ready for controlled Pull Requests only.
+   ```bash
+   git checkout --orphan main
+   git reset --hard
+   ```
 
----
+2. Create the `.github/CODEOWNERS` file (this will be the **only** file on `main`):
 
-## **A4. Configure Branch Protection and CODEOWNERS via GitHub Web UI**
+   ```bash
+   mkdir -p .github
+   echo "/* @mlehotay" > .github/CODEOWNERS
+   git add .github/CODEOWNERS
+   git commit -m "Initialize controlled main branch with CODEOWNERS"
+   git push origin main
+   ```
 
-### **Step 1: Add `CODEOWNERS` file**
-
-1. In the GitHub repository, navigate to `fley-qms`.
-2. Go to the folder `.github` (create it if it doesn’t exist).
-3. Create a file named `CODEOWNERS` with the following content:
-
-```
-/* @mlehotay
-```
-
-4. Commit directly to the `main` branch.
+✅ `main` now exists with one commit defining repository control — no content files.
 
 ---
 
-### **Step 2: Enable branch protection**
+## **A4. Configure Repository Settings in GitHub Web UI**
 
-1. In the repository, go to **Settings → Branches → Branch protection rules**.
-2. Click **Add rule** and enter `main` as the branch name pattern.
-3. Enable the following options:
+### **Step 1: Set Default Branch**
 
-   * **Require pull request reviews before merging**
-
-     * Set **Required approving reviewers** to **1**
-     * Require review from **CODEOWNERS**
-   * **Require status checks to pass before merging** (optional if you have CI)
-   * **Include administrators** (enforce rules even for admins)
-   * **Restrict who can push to matching branches** → add **mlehotay** only
-   * **Disallow force pushes**
-   * **Disallow deletions**
-4. Click **Create** to save the rule.
+1. Navigate to the `fley-qms` repository on GitHub.
+2. Go to **Settings → Branches**.
+3. Under *Default branch*, select **main**.
+4. Click **Update**.
 
 ---
 
-## **A5. Go-Live Pull Request**
+### **Step 2: Configure Branch Protection for `main`**
 
-1. Create a Pull Request:
+In **Settings → Branches → Add rule**, configure:
+
+| Setting                                         | Value           |
+| ----------------------------------------------- | --------------- |
+| **Branch name pattern**                         | `main`          |
+| **Require pull request reviews before merging** | ✅               |
+| **Required approving reviewers**                | 1               |
+| **Require review from CODEOWNERS**              | ✅               |
+| **Include administrators**                      | ✅               |
+| **Restrict who can push**                       | `mlehotay` only |
+| **Disallow force pushes**                       | ✅               |
+| **Disallow deletions**                          | ✅               |
+
+Save the rule.
+
+---
+
+## **A5. Create the Go-Live Pull Request**
+
+1. Open the **Pull Requests** tab in `fley-qms`.
+2. Click **New Pull Request**.
 
    * **Base:** `main`
    * **Compare:** `qms-setup`
-   * **Title:** “FLEY QMS Go-Live – Initial Controlled Baseline”
-   * **Description:** “Migration of Red Witch wiki content with full history. Controlled under QMS change control plan.”
-2. Review & merge PR:
+3. Title:
 
-   * Approver: `mlehotay`
-   * Merge via **Merge Commit** to retain full commit history.
+   ```
+   FLEY QMS Go-Live – Initial Controlled Baseline
+   ```
+4. Description:
+   Reference this plan and describe that it migrates all historical QMS content from `redwitch.wiki` under change control.
+5. Submit the PR for review.
+6. Approve and merge the PR as `@mlehotay` using **Merge Commit** (not squash or rebase).
 
 ---
 
-## **A6. Tag Baseline**
+## **A6. Tag the Baseline**
+
+After merging the PR:
 
 ```bash
+git fetch origin
+git checkout main
 git tag QMS_Baseline_r1
 git push origin QMS_Baseline_r1
 ```
 
-* Establishes official QMS baseline.
+✅ This tag represents the first approved controlled baseline for `fley-qms`.
 
 ---
 
 ## **A7. Post-Merge Configuration**
 
-* Verify branch protection is active in the GitHub web UI.
-* Archive or lock the `qms-setup` branch to prevent direct edits.
+* Verify branch protection is enforced.
+* Lock or archive `qms-setup` to make it read-only.
 * Create a **Go-Live Verification Record** issue including:
 
   * PR number
   * Tag name (`QMS_Baseline_r1`)
-  * Approval date
+  * Date and approver (`mlehotay`)
   * Verification checklist results
 
 ---
 
 ## **A8. Verification Checklist**
 
-| Verification Item             | Evidence            |
+| Verification Item             | Evidence Source     |
 | ----------------------------- | ------------------- |
 | Controlled repo created       | GitHub UI           |
 | Branch protection active      | Settings screenshot |
 | Migration PR merged           | PR log              |
-| Tag `QMS_Baseline_r1` created | `git tag -l`        |
+| Tag `QMS_Baseline_r1` created | `git tag -l` output |
 | Verification record approved  | GitHub Issue        |
 
 ---
 
 ## **A9. Post-Go-Live Branch Model**
 
-| Branch      | Purpose                            |
-| ----------- | ---------------------------------- |
-| `main`      | Controlled, empty QMS baseline     |
-| `qms-setup` | Historical wiki import (read-only) |
-| `change/*`  | Active change requests             |
-| `feature/*` | New processes or documents         |
-| `fix/*`     | Minor corrections                  |
+| Branch      | Purpose                             |
+| ----------- | ----------------------------------- |
+| `main`      | Controlled QMS baseline (protected) |
+| `qms-setup` | Historical wiki import (read-only)  |
+| `change/*`  | Change requests under control       |
+| `feature/*` | New documents or processes          |
+| `fix/*`     | Minor corrections                   |
 
-*All changes to `main` require approved Pull Requests.*
+All updates to `main` must occur via **approved Pull Requests**.
 
 ---
 
 ## **A10. Records and Retention**
 
-| Record                   | Location             | Retention |
-| ------------------------ | -------------------- | --------- |
-| Go-Live PR and approvals | GitHub Pull Requests | Permanent |
-| Tag `QMS_Baseline_r1`    | Repository tags      | Permanent |
-| Branch protection config | Repo settings        | Permanent |
-| Verification Record      | GitHub Issues        | Permanent |
-| Archived `redwitch.wiki` | `qms-setup` branch   | Permanent |
+| Record                           | Location             | Retention |
+| -------------------------------- | -------------------- | --------- |
+| Go-Live PR and approvals         | GitHub Pull Requests | Permanent |
+| Tag `QMS_Baseline_r1`            | Git tags             | Permanent |
+| Branch protection configuration  | GitHub settings      | Permanent |
+| Verification Record              | GitHub Issues        | Permanent |
+| Archived `redwitch.wiki` content | `qms-setup` branch   | Permanent |
 
 ---
 
 ### ✅ **Outcome**
 
-* `fley-qms` repository created with **full history preserved**.
-* Empty `main` branch is protected and controlled.
-* `qms-setup` branch retains historical commits.
-* Only `mlehotay` can approve Pull Requests.
-* Baseline `QMS_Baseline_r1` approved by Top Management.
-* QMS operational under formal change control.
+* `fley-qms` repository created with **full commit history preserved**.
+* Controlled `main` branch initialized with `.github/CODEOWNERS` only.
+* Branch protection and approval rules enforced via GitHub UI.
+* Only `@mlehotay` authorized for Pull Request approval and branch changes.
+* Baseline tag `QMS_Baseline_r1` established.
+* QMS now operates under formal change control in compliance with ISO and FDA document control requirements.
